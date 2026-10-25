@@ -41,7 +41,7 @@ Recommended extensions: **clangd**, **CMake Tools**, **CodeLLDB**, and **Clang-F
 After receiving access to the private GitHub repository, clone it using your configured SSH key:
 
 ```bash
-git clone git@github.com:Chewaqua/autonomous-robotics.git
+git clone git@github.com:(Your Github Username Here)/autonomous-robotics.git
 cd autonomous-robotics
 ```
 
