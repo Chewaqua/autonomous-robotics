@@ -1,0 +1,7 @@
+build/
+build-clean/
+.vscode/
+*.o
+*.a
+*.so
+*.exe
