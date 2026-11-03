@@ -1,0 +1,10 @@
+<mujoco model = "phase0_pendulum">
+    <option timestep = "0.002"/>
+
+    <worldbody>
+        <body name = "pendulum" pos = "0 0 1">
+            <joint name = "hinge" type ="hinge" axis ="0 1 0"/>
+            <geom type = "capsule" fromto ="0 0 0 0 0 -0.5" size ="0.04" mass ="1"/>
+        </body>
+    </worldbody>
+</mujoco>
