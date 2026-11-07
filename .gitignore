@@ -5,4 +5,4 @@ build-clean/
 *.a
 *.so
 *.exe
-.csv
+*.csv
