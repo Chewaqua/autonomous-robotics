@@ -11,5 +11,12 @@ struct ModelDeleter{
 };
 using ModelOwner = std::unique_ptr<mjModel, ModelDeleter>;
 
+struct DataDeleter{
+    void operator()(mjData* data)const{
+        mj_deleteData(data);
+    }
+};
+using DataOwner = std::unique_ptr<mjData, DataDeleter>;
+
 ModelOwner loadModel(const char* path);
 #endif

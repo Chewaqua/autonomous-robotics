@@ -7,7 +7,7 @@ ModelOwner loadModel(const char* path){
         mj_loadXML(path,nullptr,error,sizeof(error))
     );
     if(!model){
-        throw std::runtime_error("Failed to load model");
+        throw std::runtime_error(error);
     }
     return model;
 }
