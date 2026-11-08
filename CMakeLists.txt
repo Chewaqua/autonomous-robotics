@@ -10,6 +10,7 @@ set_target_properties(MuJoCo::MuJoCo PROPERTIES IMPORTED_LOCATION "${MUJOCO_ROOT
 
 add_library(robotics_core STATIC
     src/model_loader.cpp
+    src/model_inspection.cpp
 )
 
 target_include_directories(robotics_core PUBLIC
@@ -24,6 +25,9 @@ target_link_libraries(robotics_core PUBLIC MuJoCo::MuJoCo)
 add_executable(robot_simulator main.cpp)
 
 target_link_libraries(robot_simulator PRIVATE robotics_core)
+
+add_executable(model_inventory src/model_inventory.cpp)
+target_link_libraries(model_inventory PRIVATE robotics_core)
 
 include(FetchContent)
 
@@ -44,6 +48,7 @@ enable_testing()
 
 add_executable(robotics_tests
     tests/model_loader_test.cpp
+    tests/model_inspection_test.cpp
 )
 
 target_link_libraries(robotics_tests PRIVATE
