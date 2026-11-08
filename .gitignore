@@ -23,3 +23,7 @@ MUJOCO_LOG.TXT
 *~
 .DS_Store
 Thumbs.db
+
+# Routine simulation traces
+/output/
+*.csv
