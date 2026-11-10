@@ -42,7 +42,7 @@ add_executable(pendulum_test)
 target_sources(pendulum_test PRIVATE tests/pendulum_test.cpp)
 target_include_directories(pendulum_test PRIVATE "${MUJOCO_ROOT}/include/")
 target_link_libraries(pendulum_test PRIVATE ${mujocolib} GTest::gtest GTest::gtest_main)
-gtest_discover_tests(pendulum_test)
+gtest_discover_tests(pendulum_test WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
 add_executable(repeatability_test)
 target_sources(repeatability_test PRIVATE tests/simulation_repeatability_test.cpp)

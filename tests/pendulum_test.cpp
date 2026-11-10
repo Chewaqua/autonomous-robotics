@@ -4,7 +4,7 @@
 
 
 TEST(PendulumTimeTest,FinalNearExpected) {
-    const char * filePath = "/home/spdev/dev/mujoco-3.16.0/model/balloons/balloons.xml";
+    const char * filePath = "models/pendulum.xml";
     char loadingError[1000];
     std::unique_ptr<mjModel, decltype(&mj_deleteModel)> model(mj_loadXML(filePath, nullptr, loadingError, 1000),&mj_deleteModel);
     ASSERT_NE(model, nullptr) << "Failed to load file path. MuJoCo Error: " << loadingError;

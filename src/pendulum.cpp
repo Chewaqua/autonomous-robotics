@@ -5,7 +5,7 @@
 #include <cmath>
 #include<fstream>
 
-//"/home/spdev/dev/mujoco-3.16.0/model/balloons/balloons.xml";
+
 int main() {
     const char * filePath = "models/pendulum.xml";
     char loadingError[1000];
@@ -77,7 +77,7 @@ int main() {
         std::cout << "Error Opening File" << std::endl; 
         return -1;
     }
-    file2 << data->time << "," << data->qpos[0] << data->qvel[0] << "\n";
+    file2 << data->time << "," << data->qpos[0] << "," << data->qvel[0] << "\n";
     for (int i = 0; i < timesteps; i++){
         mj_step(model.get(),data.get());
         file2 << data->time << "," << data->qpos[0] << "," << data->qvel[0] << "\n";
