@@ -1,4 +1,3 @@
-[module1_physics_experiments.md](https://github.com/user-attachments/files/34605957/module1_physics_experiments.md)
 # Module 1 — Pendulum Physics Experiments
 
 ## Overview
