@@ -6,3 +6,4 @@ build-clean/
 *.so
 *.exe
 *.csv
+/build-verification/
