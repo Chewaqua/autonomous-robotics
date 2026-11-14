@@ -1,0 +1,10 @@
+<mujoco>
+    <option timestep="0.002" gravity = "0 0 -9.81"/>
+    <worldbody>
+    <body name="rotating-part" pos="0 0 1">
+        <joint name = "rotation" type="hinge" pos="0 0 0" axis="0 1 0" damping="0"/>      
+        <geom name="rod" type="capsule" fromto="0 0 0  0 0 -1" size="0.03" mass="0.1"/>   
+        <geom name="weight" type="sphere" pos="0 0 -0.9" size="0.08" mass ="0.4"/>
+    </body>
+  </worldbody>
+</mujoco>
