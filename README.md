@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/34863505/README.md)
 # Autonomous Robotics Simulation & Control Framework
 
 A collaborative **C++20 + MuJoCo** project for learning robotics simulation, feedback control, and software verification. The project is built incrementally: first establish reliable C++ tooling, then study the physics of a pendulum, and next introduce feedback control before moving to more complex robots.
