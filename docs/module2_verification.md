@@ -1,3 +1,4 @@
+[module2_verification.md](https://github.com/user-attachments/files/35441079/module2_verification.md)
 # Module 2 — PID Control and Controlled Pendulum Verification
 
 ## Overview
@@ -14,13 +15,13 @@ Module 2 adds a discrete feedback controller to the C++/MuJoCo robotics project.
 
 The reusable `PIDController` accepts a desired angle, measured angle, and time step and returns a bounded control command. Its control law is:
 
-\[
- e_k = r_k - y_k, \qquad I_k = I_{k-1} + e_k\,\Delta t,
-\]
+```math
+e_k = r_k - y_k, \qquad I_k = I_{k-1} + e_k\,\Delta t
+```
 
-\[
- u_k = K_p e_k + K_i I_k - K_d\frac{y_k-y_{k-1}}{\Delta t}.
-\]
+```math
+u_k = K_p e_k + K_i I_k - K_d\frac{y_k-y_{k-1}}{\Delta t}
+```
 
 The derivative term uses the **change in measurement** instead of the change in error, avoiding a derivative kick caused solely by a setpoint change. On the first call, there is no previous measurement, so the derivative contribution starts at zero.
 
@@ -39,9 +40,9 @@ In the development version, controller commands were limited to **−2 to +2**. 
 
 The standalone demonstration (`src/toy_plant_demo.cpp`) uses the update equation
 
-\[
- x_{k+1} = x_k + \frac{u_k-x_k}{\tau}\,\Delta t.
-\]
+```math
+x_{k+1} = x_k + \frac{u_k-x_k}{\tau}\,\Delta t
+```
 
 The demonstrated conditions were `x(0) = 0`, setpoint `0.5`, `tau = 0.5`, and `dt = 0.01 s`. Three control configurations were compared:
 
