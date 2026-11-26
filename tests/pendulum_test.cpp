@@ -3,7 +3,7 @@
 #include <mujoco/mujoco.h>
 
 
-TEST(PendulumTimeTest,FinalNearExpected) {
+TEST(PendulumTimeTest,FinalTimeNearExpected) {
     const char * filePath = "models/pendulum.xml";
     char loadingError[1000];
     std::unique_ptr<mjModel, decltype(&mj_deleteModel)> model(mj_loadXML(filePath, nullptr, loadingError, 1000),&mj_deleteModel);
