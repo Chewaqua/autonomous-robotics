@@ -66,3 +66,50 @@ target_sources(model_loading_test PRIVATE tests/model_loading_test.cpp)
 target_include_directories(model_loading_test PRIVATE "${MUJOCO_ROOT}/include/")
 target_link_libraries(model_loading_test PRIVATE ${mujocolib} GTest::gtest GTest::gtest_main)
 gtest_discover_tests(model_loading_test WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+add_library(p_controller_core STATIC)
+target_sources(p_controller_core PRIVATE src/p_controller.cpp src/p_controller.h)
+target_include_directories(p_controller_core PUBLIC "${CMAKE_SOURCE_DIR}/src")
+
+add_executable(p_controller)
+target_sources(p_controller PRIVATE  src/p_controller_demo.cpp)
+target_link_libraries(p_controller PRIVATE p_controller_core)
+
+add_executable(p_controller_test)
+target_sources(p_controller_test PRIVATE tests/p_controller_test.cpp)
+target_link_libraries(p_controller_test PRIVATE p_controller_core GTest::gtest GTest::gtest_main)
+gtest_discover_tests(p_controller_test WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+add_library(pi_controller_core STATIC)
+target_sources(pi_controller_core PRIVATE src/pi_controller.cpp src/pi_controller.h)
+target_include_directories(pi_controller_core PUBLIC "${CMAKE_SOURCE_DIR}/src")
+
+add_executable(pi_controller_test)
+target_sources(pi_controller_test PRIVATE tests/pi_controller_test.cpp)
+target_link_libraries(pi_controller_test PRIVATE pi_controller_core GTest::gtest GTest::gtest_main)
+gtest_discover_tests(pi_controller_test WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+add_library(pid_controller_core STATIC)
+target_sources(pid_controller_core PRIVATE src/pid_controller.cpp src/pid_controller.h)
+target_include_directories(pid_controller_core PUBLIC "${CMAKE_SOURCE_DIR}/src")
+
+add_executable(pid_controller_test)
+target_sources(pid_controller_test PRIVATE tests/pid_controller_test.cpp)
+target_link_libraries(pid_controller_test PRIVATE pid_controller_core GTest::gtest GTest::gtest_main)
+gtest_discover_tests(pid_controller_test WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+add_executable(toy_plant_demo)
+target_sources(toy_plant_demo PRIVATE src/toy_plant_demo.cpp)
+target_link_libraries(toy_plant_demo PRIVATE pid_controller_core)
+
+add_executable(pendulum_controlled)
+target_sources(pendulum_controlled PRIVATE src/pendulum_controlled.cpp)
+target_include_directories(pendulum_controlled PRIVATE "${MUJOCO_ROOT}/include/")
+target_link_libraries(pendulum_controlled PRIVATE pid_controller_core ${mujocolib})
+
+
+add_executable(pendulum_controlled_test)
+target_sources(pendulum_controlled_test PRIVATE tests/pendulum_controlled_test.cpp)
+target_include_directories(pendulum_controlled_test PRIVATE "${MUJOCO_ROOT}/include/")
+target_link_libraries(pendulum_controlled_test PRIVATE pid_controller_core ${mujocolib} GTest::gtest GTest::gtest_main)
+gtest_discover_tests(pendulum_controlled_test  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")

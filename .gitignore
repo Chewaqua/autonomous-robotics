@@ -7,3 +7,4 @@ build-clean/
 *.exe
 *.csv
 /build-verification/
+/build-verification-m2/
