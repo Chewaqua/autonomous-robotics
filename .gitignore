@@ -1,10 +1,17 @@
-build/
-build-clean/
+# Generated build and executable outputs
+/build*/
 .vscode/
 *.o
+*.obj
 *.a
 *.so
+*.dll
 *.exe
+*.lib
+*.pdb
+*.ilk
+
+# Generated MuJoCo state logs and editor metadata
 *.csv
-/build-verification/
-/build-verification-m2/
+.DS_Store
+Thumbs.db

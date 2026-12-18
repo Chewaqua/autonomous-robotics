@@ -1,0 +1,12 @@
+<mujoco model="shoulder joint integration test">
+  <option timestep="0.005" gravity="0 0 0"/>
+  <worldbody>
+    <body name="upper_arm" pos="0 0 0">
+      <joint name="shoulder1_right" type="hinge" axis="0 1 0" limited="true" range="-85 60" damping="0.5"/>
+      <geom type="capsule" fromto="0 0 0 0 0 -0.5" size="0.05" mass="1"/>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="shoulder1_right" joint="shoulder1_right" gear="20" ctrllimited="true" ctrlrange="-1 1"/>
+  </actuator>
+</mujoco>

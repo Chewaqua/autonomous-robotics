@@ -1,213 +1,78 @@
-# Autonomous Robotics Simulation & Control Framework
+# Autonomous Robotics — native C++20 / MuJoCo 4.1
 
-A collaborative **C++20 + MuJoCo** project for learning robotics simulation, feedback control, and software verification. The project is built incrementally: first establish reliable C++ tooling, then study the physics of a pendulum, and next introduce feedback control before moving to more complex robots.
+A C++20 robotics project with free-root humanoid stabilization, trajectory generation, joint feedback, and a **native Windows MuJoCo live viewer**. The latest controller computes its **own standing reference, feedforward motor commands, local dynamics model, and LQR gains in C++ at each program launch**. No generated numerical controller-data files or Python runtime are required.
 
-**Current implemented baseline: Module 1 — MuJoCo pendulum modeling and free-response simulation.** Module 2 (discrete PID and controlled motion) is **planned, not implemented** in this baseline.
-
-## Implemented features
-
-### Module 0 — C++ project infrastructure
-
-- CMake/Ninja build targeting C++20.
-- `robot_core` static library and `Robot_Example` executable, demonstrating separate compilation and linking.
-- GoogleTest/CTest integration with a controller-output test.
-- Git-based collaboration and reproducible out-of-source builds.
-
-The Module 0 `moveRobot()` function is a console-output example, **not** a motor controller or an autonomous robot.
-
-### Module 1 — MuJoCo modeling and dynamics
-
-- Headless MuJoCo integration using the C API.
-- Model and simulation-state ownership through `std::unique_ptr` with MuJoCo's native deleters.
-- Custom MJCF pendulum (`models/pendulum.xml`): a capsule rod and sphere within one rotating rigid body, connected by a hinge.
-- A five-second free-response simulation (`pendulum_sim`) that records time, joint angle, and angular velocity to CSV.
-- Simulation reset and replay from identical initial conditions, producing two logged runs.
-- `model_inspector` executable that reports compiled model counts, mass, center of mass, principal inertia, hinge properties, damping, gravity, and timestep.
-- Negative loading checks for a missing MJCF file and an intentionally invalid MJCF file.
-- Experiments investigating changes in gravity, damping, proportional mass scaling, and mass distribution, documented in `docs/model_physics_experiments.md`.
-
-**Current simulation is passive:** there is no hinge motor, PID controller, obstacle avoidance, or navigation system yet.
-
-## Development environment
-
-The project was developed on **CachyOS Linux** with Code - OSS. Its verified Module 1 environment used:
-
-| Component | Version / choice |
-| --- | --- |
-| Language | C++20 |
-| Build system | CMake + Ninja |
-| Compiler during verification | GNU C++ 16.2.1 |
-| Physics engine | MuJoCo 3.16.0 |
-| Testing | GoogleTest 1.18.0 + CTest |
-
-Other compatible compiler or MuJoCo setups may work, but the above is the environment documented during Module 1 verification.
-
-### Install the build tools (CachyOS / Arch-based Linux)
-
-```bash
-sudo pacman -Syu
-sudo pacman -S --needed base-devel gcc clang cmake ninja git gdb gtest
-```
-
-`clang`, `gdb`, and an editor are useful for development but are not required to execute the already-built programs. The MuJoCo runtime and development headers must be installed separately.
-
-### Configure MuJoCo
-
-The current CMake project expects MuJoCo to be installed at:
+## Source tree
 
 ```text
-$HOME/dev/mujoco-3.16.0
+models/       Original humanoid.xml (free root) and test fixtures
+src/          Native C++ controllers, Riccati solver, MuJoCo simulation and viewer
+tests/        GoogleTest suites, including native LQR solver tests
+docs/         Module 1, Module 2, and one Module 3 document
+CMakeLists.txt
+README.md
 ```
 
-That installation should contain the `include/mujoco/` headers and the MuJoCo shared library in `lib/`.
+## Requirements
 
-If your local installation is elsewhere, configure CMake with an explicit `MUJOCO_ROOT`:
+- Windows 11, Visual Studio 2022 C++ Build Tools (MSVC); C++20
+- MuJoCo **4.1.0** C/C++ SDK at `C:\dev\mujoco-4.1.0`
+- CMake 3.20+, GoogleTest through existing vcpkg
+- **Eigen 3** for native dense linear algebra (header-only): `C:\dev\vcpkg\vcpkg.exe install eigen3:x64-windows`
+- For optional Ninja builds: Ninja and a Visual Studio Developer PowerShell
 
-```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug \
-  -DMUJOCO_ROOT="$HOME/path/to/your/mujoco-installation"
+## Build and test (PowerShell)
+
+```powershell
+cd C:\dev\Autonomous-Robotics\autonomous-robotics-main
+C:\dev\vcpkg\vcpkg.exe install eigen3:x64-windows
+$env:PATH = "C:\dev\mujoco-4.1.0\bin;$env:PATH"
+cmake -S . -B build-mujoco4 -G "Visual Studio 17 2022" -A x64 `
+  -DMUJOCO_ROOT="C:/dev/mujoco-4.1.0" `
+  -DCMAKE_TOOLCHAIN_FILE="C:/dev/vcpkg/scripts/buildsystems/vcpkg.cmake"
+cmake --build build-mujoco4 --config Debug
+ctest --test-dir build-mujoco4 -C Debug --output-on-failure
 ```
 
-**Note:** CMake currently looks for the MuJoCo native library using `find_library()` and the local MuJoCo installation. Depending on your system's runtime linker configuration, you may also need to make that library discoverable when launching executables (for example, through your system's library search paths). The project does not bundle MuJoCo.
+The previous project version had 97 registered CTest cases. The native Riccati solver adds **three** more tests, so expect about **100 tests** if all targets discover successfully. The fresh Windows build and native physics behavior have **not yet been verified**.
 
-## Clone, build, and test
+## Run: actual C++ simulation and live native graphics
 
-Clone the private repository after obtaining access and configuring GitHub authentication:
-
-```bash
-git clone git@github.com:Chewaqua/autonomous-robotics.git
-cd autonomous-robotics
+```powershell
+.\build-mujoco4\Debug\humanoid_lqr_cpp.exe .\models\humanoid.xml --live
 ```
 
-From the **repository root**, configure and build:
+Without `--live`, the same executable runs the trials headlessly:
 
-```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build build
+```powershell
+.\build-mujoco4\Debug\humanoid_lqr_cpp.exe .\models\humanoid.xml
 ```
 
-Run all registered GoogleTest cases through CTest:
+At startup the executable prints the pose search results, Riccati iterations, solution residual and static screen. It fails explicitly if no candidate is supported or the Riccati solve fails. There is **no fallback to a canned gain matrix**.
 
-```bash
-ctest --test-dir build --output-on-failure
+The program runs baseline standing, five-second raise–hold–return, then the same arm sequence with a +15 N torso push. When `--live` is used, the live C++ window displays the arm trial. Close it after the arm trial to finish the headless push trial. Drag to rotate, wheel to zoom, Esc to close.
+
+CSV state logs are generated by C++ (ignored in Git):
+
+- `humanoid_cpp_stand_baseline.csv`
+- `humanoid_cpp_raise_hold_return.csv`
+- `humanoid_cpp_arm_push_headless.csv`
+
+## Ninja option
+
+From **Developer PowerShell** after installing Eigen and setting `PATH`:
+
+```powershell
+cmake -S . -B build-ninja -G Ninja -DCMAKE_BUILD_TYPE=Debug `
+  -DMUJOCO_ROOT="C:/dev/mujoco-4.1.0" `
+  -DCMAKE_TOOLCHAIN_FILE="C:/dev/vcpkg/scripts/buildsystems/vcpkg.cmake"
+cmake --build build-ninja
+ctest --test-dir build-ninja --output-on-failure
+.\build-ninja\humanoid_lqr_cpp.exe .\models\humanoid.xml --live
 ```
-
-At the end of Module 1, the verification run reported **6/6 tests passing**. This result was recorded during the Module 1 verification; it is not a claim that every future commit has been tested.
-
-### Executables
-
-Run these commands **from the repository root** because the MuJoCo programs read `models/pendulum.xml` using a relative path:
-
-```bash
-./build/Robot_Example
-./build/pendulum_sim
-./build/model_inspector
-```
-
-- **`Robot_Example`** — runs the original Module 0 console demonstration.
-- **`pendulum_sim`** — loads the pendulum, initializes the hinge angle and angular velocity, simulates five seconds, resets, and repeats the run.
-- **`model_inspector`** — prints properties of the compiled MJCF model.
-
-The simulation writes `pendulum_run1.csv` and `pendulum_run2.csv` in the current working directory. Both contain:
-
-```csv
-time,angle,angular_velocity
-```
-
-Each file includes the initial sample at time zero and the subsequent physics steps. Generated `*.csv` files are ignored by Git. The experiment data can be plotted in a spreadsheet tool such as LibreOffice Calc.
-
-## Pendulum baseline
-
-The committed `models/pendulum.xml` defines:
-
-| Property | Baseline value |
-| --- | --- |
-| Joint | Single hinge named `rotation` |
-| Hinge axis | `(0, 1, 0)` |
-| Capsule rod mass | 0.1 kg |
-| Sphere mass | 0.4 kg |
-| Total rotating mass | 0.5 kg |
-| Sphere location in body frame | `(0, 0, -0.9)` m |
-| Gravity | `(0, 0, -9.81)` m/s² |
-| Joint damping | 0 |
-| Physics timestep | 0.002 s |
-| Initial joint angle | 0.5 rad |
-| Initial joint velocity | 0 rad/s |
-| Steps per five-second run | 2,500 |
-
-The `model_inspector` output for this model reported a center of mass at `(0, 0, -0.82)` m in the body frame and principal inertias of approximately `(0.0228646, 0.0228646, 0.00106865)` kg·m².
-
-In the final documented verification, the two five-second runs reported matching displayed final angles (`-0.360356` rad) and velocities (`1.13782` rad/s). See the automated repeatability test for comparison of full trajectories rather than only their printed endpoints.
-
-## Automated test coverage
-
-CTest discovers six test cases in the Module 1 baseline:
-
-| Test | Purpose |
-| --- | --- |
-| `CapturedOutputTest.RobotOutput` | Checks the Module 0 console example |
-| `PendulumTimeTest.FinalNearExpected` | Runs 1,000 steps and checks the resulting simulated time (2 s at the baseline timestep) |
-| `RepeatableTest.IsRepeatable` | Compares state trajectories after a reset and replay |
-| `NumericalStatesTest.isValidState` | Checks simulation time, angle, and angular velocity remain finite |
-| `ModelLoadingTest.MissingModel` | Verifies that MuJoCo rejects a nonexistent MJCF file and reports an error |
-| `ModelLoadingTest.InvalidMJCF` | Verifies that MuJoCo rejects intentionally invalid MJCF and reports an error |
-
-The **1,000-step test and five-second simulation are distinct checks**. Their durations differ because `steps × timestep = simulated time`.
-
-For an independent clean-build verification, use a fresh build directory:
-
-```bash
-cmake -S . -B build-verification -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build build-verification
-ctest --test-dir build-verification --output-on-failure
-```
-
-The build directories are excluded through `.gitignore`.
-
-## Repository layout
-
-```text
-autonomous-robotics/
-├── CMakeLists.txt
-├── README.md
-├── .gitignore
-├── models/
-│   ├── pendulum.xml                  # Valid baseline pendulum
-│   └── model_test.xml                # Intentionally invalid MJCF test fixture
-├── src/
-│   ├── main.cpp                      # Module 0 example
-│   ├── controller.h
-│   ├── controller.cpp                 # Module 0 example implementation
-│   ├── pendulum.cpp                   # Headless simulation and CSV logging
-│   └── model_inspector.cpp           # Compiled model inspection
-├── tests/
-│   ├── controller_test.cpp
-│   ├── pendulum_test.cpp
-│   ├── simulation_repeatability_test.cpp
-│   ├── valid_numerical_states_test.cpp
-│   └── model_loading_test.cpp
-└── docs/
-    ├── model_physics_experiments.md
-    └── module1_verification.md
-```
-
-## Documentation
-
-- [Module 1 physics experiments](docs/model_physics_experiments.md) — hypotheses, parameters, observations, conclusions, and free-response explanation.
-- [Module 1 verification](docs/module1_verification.md) — environment, fresh-build commands, CTest results, simulation outputs, and observed limitations.
-
-## Collaboration and next milestone
-
-The team selected the `m1-s` implementation as its **shared Module 1 baseline**, which has now been merged into `main`. Future development should branch from the agreed `main` commit rather than from the previous alternative Module 1 implementation.
-
-The next milestone is **Module 2: feedback control and discrete PID**. The planned sequence is to learn and unit-test P/PD/PID control using a small numerical example, then add a hinge actuator to the existing MuJoCo pendulum and evaluate setpoint tracking, torque limits, overshoot, and settling behavior. These capabilities are **not implemented yet**.
-
-The shared learning workflow is: brief concept and independent example → developer-written implementation → code review/debugging → automated test and recorded evidence. Additional architectural complexity should be agreed upon before being introduced.
 
 ## Limitations
 
-- Only a single passive hinge pendulum is currently modeled; there is no multi-joint robot, autonomous navigation, or PID control yet.
-- MuJoCo is a local external dependency, and the current build is validated primarily on the team's CachyOS setup; no cross-platform CI result is claimed.
-- Model paths in the current executables are relative to the working directory; run them from the repository root.
-- The recorded six-test result verifies a defined set of Module 1 behaviors, not every possible physical or runtime failure.
-- The project is an educational simulation framework, not a real-time or safety-certified robotics system.
+The native solver reproduces the *method* used for the earlier successful controller, not a hardcoded matrix. Recomputed gains may differ slightly. Contact dynamics and Riccati equations can be numerically difficult; do not claim that the fully native controller stands successfully until you run and verify the C++ simulation. The prior candidate failed a stringent static-equilibrium screen even though the rollout remained upright. Prior arm tracking also fell short of the strict hold accuracy target. This is an educational simulation, not a robot safety controller.
+
+See `docs/module3.md` for the algorithm, equations, design decisions, tests and interview notes.
