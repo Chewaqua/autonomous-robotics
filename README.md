@@ -1,213 +1,142 @@
-# Autonomous Robotics Simulation & Control Framework
+# Autonomous Robotics Simulation
 
-A collaborative **C++20 + MuJoCo** project for learning robotics simulation, feedback control, and software verification. The project is built incrementally: first establish reliable C++ tooling, then study the physics of a pendulum, and next introduce feedback control before moving to more complex robots.
+**C++20 · MuJoCo 4.1.0 · Eigen · CMake · GoogleTest · Windows/OpenGL**
 
-**Current implemented baseline: Module 1 — MuJoCo pendulum modeling and free-response simulation.** Module 2 (discrete PID and controlled motion) is **planned, not implemented** in this baseline.
+A modular robotics project that progressed from basic simulation and joint feedback control to a **free-root humanoid** performing a five-second standing and right-arm motion sequence. The Module 3 demonstration uses a native **Linear Quadratic Regulator (LQR)** for coordinated whole-body feedback, bounded **PD assistance** for the shoulder, and a **Win32/OpenGL MuJoCo viewer** that renders the C++ simulation as it runs.
 
-## Implemented features
+The project is **C++-only**: no Python interpreter or precomputed LQR gain files are needed. The program calculates the standing reference and LQR feedback matrix at startup using MuJoCo dynamics and Eigen.
 
-### Module 0 — C++ project infrastructure
+## Features
 
-- CMake/Ninja build targeting C++20.
-- `robot_core` static library and `Robot_Example` executable, demonstrating separate compilation and linking.
-- GoogleTest/CTest integration with a controller-output test.
-- Git-based collaboration and reproducible out-of-source builds.
+- **Module 1 — Simulation foundations:** MuJoCo model loading, pendulum experiments, CMake builds, numerical-state checks, and repeatability tests.
+- **Module 2 — Feedback control:** P, PI, and PID controllers; motor-driven pendulum; actuator and controller safety checks.
+- **Module 3 — Humanoid control:** Reusable trajectories and joint-control utilities; a two-foot standing-reference search; inverse-dynamics feedforward estimation; MuJoCo dynamics linearization; a native discrete Riccati solver; LQR whole-body feedback; bounded right-shoulder PD assistance; and a live native Windows viewer.
 
-The Module 0 `moveRobot()` function is a console-output example, **not** a motor controller or an autonomous robot.
+### Module 3 demonstration
 
-### Module 1 — MuJoCo modeling and dynamics
-
-- Headless MuJoCo integration using the C API.
-- Model and simulation-state ownership through `std::unique_ptr` with MuJoCo's native deleters.
-- Custom MJCF pendulum (`models/pendulum.xml`): a capsule rod and sphere within one rotating rigid body, connected by a hinge.
-- A five-second free-response simulation (`pendulum_sim`) that records time, joint angle, and angular velocity to CSV.
-- Simulation reset and replay from identical initial conditions, producing two logged runs.
-- `model_inspector` executable that reports compiled model counts, mass, center of mass, principal inertia, hinge properties, damping, gravity, and timestep.
-- Negative loading checks for a missing MJCF file and an intentionally invalid MJCF file.
-- Experiments investigating changes in gravity, damping, proportional mass scaling, and mass distribution, documented in `docs/model_physics_experiments.md`.
-
-**Current simulation is passive:** there is no hinge motor, PID controller, obstacle avoidance, or navigation system yet.
-
-## Development environment
-
-The project was developed on **CachyOS Linux** with Code - OSS. Its verified Module 1 environment used:
-
-| Component | Version / choice |
+| Simulation time | Behavior |
 | --- | --- |
-| Language | C++20 |
-| Build system | CMake + Ninja |
-| Compiler during verification | GNU C++ 16.2.1 |
-| Physics engine | MuJoCo 3.16.0 |
-| Testing | GoogleTest 1.18.0 + CTest |
+| 0–1 s | Stand on both feet |
+| 1–2 s | Smoothly raise the right shoulder by a commanded 0.35 rad |
+| 2–3 s | Hold the arm position |
+| 3–4 s | Smoothly return the arm |
+| 4–5 s | Resume the original standing pose |
 
-Other compatible compiler or MuJoCo setups may work, but the above is the environment documented during Module 1 verification.
+The executable runs three trials: standing, arm raise–hold–return, and arm motion with a **15 N horizontal torso disturbance** applied briefly during the hold phase. The native viewer displays the arm trial; the other trials run without graphics.
 
-### Install the build tools (CachyOS / Arch-based Linux)
+## Requirements
 
-```bash
-sudo pacman -Syu
-sudo pacman -S --needed base-devel gcc clang cmake ninja git gdb gtest
+- Windows with **Visual Studio 2022 C++ Build Tools** (MSVC, Windows SDK)
+- **CMake 3.20+**
+- **MuJoCo 4.1.0** C/C++ distribution (examples below assume `C:\dev\mujoco-4.1.0`)
+- **vcpkg** with GoogleTest and Eigen 3 (examples assume `C:\dev\vcpkg`)
+- C++20 compiler; optional **Ninja** for the alternative build
+
+Install dependencies if not already installed:
+
+```powershell
+C:\dev\vcpkg\vcpkg.exe install eigen3:x64-windows gtest:x64-windows
 ```
 
-`clang`, `gdb`, and an editor are useful for development but are not required to execute the already-built programs. The MuJoCo runtime and development headers must be installed separately.
+## Build and test — Visual Studio generator (Windows PowerShell)
 
-### Configure MuJoCo
+Run these commands from the repository root. Adjust the installation paths if necessary.
 
-The current CMake project expects MuJoCo to be installed at:
+```powershell
+$env:PATH = "C:\dev\mujoco-4.1.0\bin;$env:PATH"
 
-```text
-$HOME/dev/mujoco-3.16.0
+cmake -S . -B build-mujoco4 `
+  -G "Visual Studio 17 2022" -A x64 `
+  -DMUJOCO_ROOT="C:/dev/mujoco-4.1.0" `
+  -DCMAKE_TOOLCHAIN_FILE="C:/dev/vcpkg/scripts/buildsystems/vcpkg.cmake"
+
+cmake --build build-mujoco4 --config Debug
+ctest --test-dir build-mujoco4 -C Debug --output-on-failure
 ```
 
-That installation should contain the `include/mujoco/` headers and the MuJoCo shared library in `lib/`.
+The current test source includes **97 earlier test cases plus 3 native Riccati-solver tests** (100 expected when discovered). Check the output of `ctest` on your machine for the actual pass count.
 
-If your local installation is elsewhere, configure CMake with an explicit `MUJOCO_ROOT`:
+### Run the native C++ live simulation
 
-```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug \
-  -DMUJOCO_ROOT="$HOME/path/to/your/mujoco-installation"
+```powershell
+.\build-mujoco4\Debug\humanoid_lqr_cpp.exe .\models\humanoid.xml --live
 ```
 
-**Note:** CMake currently looks for the MuJoCo native library using `find_library()` and the local MuJoCo installation. Depending on your system's runtime linker configuration, you may also need to make that library discoverable when launching executables (for example, through your system's library search paths). The project does not bundle MuJoCo.
+The C++ program computes its standing reference and LQR gains before the simulation runs. The live window shows the arm-movement trial. **Close the window or press Esc after the sequence finishes** to let the final headless push trial and result summary complete. Drag the mouse to rotate the camera and use the scroll wheel to zoom.
 
-## Clone, build, and test
+### Run the same trials headlessly
 
-Clone the private repository after obtaining access and configuring GitHub authentication:
-
-```bash
-git clone git@github.com:Chewaqua/autonomous-robotics.git
-cd autonomous-robotics
+```powershell
+.\build-mujoco4\Debug\humanoid_lqr_cpp.exe .\models\humanoid.xml
 ```
 
-From the **repository root**, configure and build:
+The executable writes these C++-generated CSV logs into the current working directory (ignored by Git):
 
-```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build build
+- `humanoid_cpp_stand_baseline.csv`
+- `humanoid_cpp_raise_hold_return.csv`
+- `humanoid_cpp_arm_push_headless.csv`
+
+Its terminal output includes fall/contact/saturation information and upright/visible-arm acceptance screens. A completed trial is not the same as passing every strict tracking or equilibrium criterion.
+
+## Optional Ninja build
+
+Run from a **Visual Studio Developer PowerShell** so MSVC is on `PATH`. Install Ninja first if necessary.
+
+```powershell
+$env:PATH = "C:\dev\mujoco-4.1.0\bin;$env:PATH"
+
+cmake -S . -B build-ninja -G Ninja -DCMAKE_BUILD_TYPE=Debug `
+  -DMUJOCO_ROOT="C:/dev/mujoco-4.1.0" `
+  -DCMAKE_TOOLCHAIN_FILE="C:/dev/vcpkg/scripts/buildsystems/vcpkg.cmake"
+
+cmake --build build-ninja
+ctest --test-dir build-ninja --output-on-failure
+.\build-ninja\humanoid_lqr_cpp.exe .\models\humanoid.xml --live
 ```
 
-Run all registered GoogleTest cases through CTest:
+Use separate directories for the Visual Studio and Ninja generators; do not reuse the same build cache.
 
-```bash
-ctest --test-dir build --output-on-failure
-```
+## How the humanoid controller works
 
-At the end of Module 1, the verification run reported **6/6 tests passing**. This result was recorded during the Module 1 verification; it is not a claim that every future commit has been tested.
+1. **Find a standing reference:** Try straight, soft-knee, and bent-knee poses at candidate root heights. Check both feet for load-bearing contact and reject out-of-range motor commands.
+2. **Estimate feedforward control:** Use MuJoCo inverse dynamics and Eigen least-squares fitting for the model's 21 joint motors.
+3. **Build a local linear model:** Use MuJoCo's `mjd_transitionFD` to calculate discrete dynamics matrices around the selected reference.
+4. **Calculate LQR feedback:** Use Eigen and the project’s C++ discrete Riccati solver to generate a **21 × 54** gain matrix at startup; there is no stored-gain fallback.
+5. **Run feedback and trajectory control:** Calculate tangent-space pose error using `mj_differentiatePos`, add velocity feedback, apply LQR and a bounded shoulder PD correction, respect actuator limits, and step MuJoCo physics.
+6. **Render and log:** Show the simulation in the native Windows viewer and save trial metrics as CSV files.
 
-### Executables
-
-Run these commands **from the repository root** because the MuJoCo programs read `models/pendulum.xml` using a relative path:
-
-```bash
-./build/Robot_Example
-./build/pendulum_sim
-./build/model_inspector
-```
-
-- **`Robot_Example`** — runs the original Module 0 console demonstration.
-- **`pendulum_sim`** — loads the pendulum, initializes the hinge angle and angular velocity, simulates five seconds, resets, and repeats the run.
-- **`model_inspector`** — prints properties of the compiled MJCF model.
-
-The simulation writes `pendulum_run1.csv` and `pendulum_run2.csv` in the current working directory. Both contain:
-
-```csv
-time,angle,angular_velocity
-```
-
-Each file includes the initial sample at time zero and the subsequent physics steps. Generated `*.csv` files are ignored by Git. The experiment data can be plotted in a spreadsheet tool such as LibreOffice Calc.
-
-## Pendulum baseline
-
-The committed `models/pendulum.xml` defines:
-
-| Property | Baseline value |
-| --- | --- |
-| Joint | Single hinge named `rotation` |
-| Hinge axis | `(0, 1, 0)` |
-| Capsule rod mass | 0.1 kg |
-| Sphere mass | 0.4 kg |
-| Total rotating mass | 0.5 kg |
-| Sphere location in body frame | `(0, 0, -0.9)` m |
-| Gravity | `(0, 0, -9.81)` m/s² |
-| Joint damping | 0 |
-| Physics timestep | 0.002 s |
-| Initial joint angle | 0.5 rad |
-| Initial joint velocity | 0 rad/s |
-| Steps per five-second run | 2,500 |
-
-The `model_inspector` output for this model reported a center of mass at `(0, 0, -0.82)` m in the body frame and principal inertias of approximately `(0.0228646, 0.0228646, 0.00106865)` kg·m².
-
-In the final documented verification, the two five-second runs reported matching displayed final angles (`-0.360356` rad) and velocities (`1.13782` rad/s). See the automated repeatability test for comparison of full trajectories rather than only their printed endpoints.
-
-## Automated test coverage
-
-CTest discovers six test cases in the Module 1 baseline:
-
-| Test | Purpose |
-| --- | --- |
-| `CapturedOutputTest.RobotOutput` | Checks the Module 0 console example |
-| `PendulumTimeTest.FinalNearExpected` | Runs 1,000 steps and checks the resulting simulated time (2 s at the baseline timestep) |
-| `RepeatableTest.IsRepeatable` | Compares state trajectories after a reset and replay |
-| `NumericalStatesTest.isValidState` | Checks simulation time, angle, and angular velocity remain finite |
-| `ModelLoadingTest.MissingModel` | Verifies that MuJoCo rejects a nonexistent MJCF file and reports an error |
-| `ModelLoadingTest.InvalidMJCF` | Verifies that MuJoCo rejects intentionally invalid MJCF and reports an error |
-
-The **1,000-step test and five-second simulation are distinct checks**. Their durations differ because `steps × timestep = simulated time`.
-
-For an independent clean-build verification, use a fresh build directory:
-
-```bash
-cmake -S . -B build-verification -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build build-verification
-ctest --test-dir build-verification --output-on-failure
-```
-
-The build directories are excluded through `.gitignore`.
+The original free-root humanoid model is in `models/humanoid.xml` (`nq=28`, `nv=27`, `nu=21`).
 
 ## Repository layout
 
 ```text
-autonomous-robotics/
+.
 ├── CMakeLists.txt
 ├── README.md
 ├── .gitignore
+├── docs/
+│   ├── module1.md
+│   ├── module2.md
+│   ├── module3.md
+│   └── model_physics_experiments.md
 ├── models/
-│   ├── pendulum.xml                  # Valid baseline pendulum
-│   └── model_test.xml                # Intentionally invalid MJCF test fixture
 ├── src/
-│   ├── main.cpp                      # Module 0 example
-│   ├── controller.h
-│   ├── controller.cpp                 # Module 0 example implementation
-│   ├── pendulum.cpp                   # Headless simulation and CSV logging
-│   └── model_inspector.cpp           # Compiled model inspection
-├── tests/
-│   ├── controller_test.cpp
-│   ├── pendulum_test.cpp
-│   ├── simulation_repeatability_test.cpp
-│   ├── valid_numerical_states_test.cpp
-│   └── model_loading_test.cpp
-└── docs/
-    ├── model_physics_experiments.md
-    └── module1_verification.md
+│   ├── discrete_lqr.h
+│   ├── humanoid_lqr_native.h/.cpp
+│   ├── humanoid_lqr_cpp.cpp
+│   ├── humanoid_win32_viewer.h/.cpp
+│   ├── humanoid_lqr_port_core.h
+│   ├── trajectory.h/.cpp
+│   └── ...earlier module controllers and demos
+└── tests/
+    ├── discrete_lqr_test.cpp
+    └── ...other controller and simulation tests
 ```
 
-## Documentation
+Start with [`docs/module3.md`](docs/module3.md) for the detailed native humanoid implementation, or [`docs/module1.md`](docs/module1.md) and [`docs/module2.md`](docs/module2.md) for earlier work.
 
-- [Module 1 physics experiments](docs/model_physics_experiments.md) — hypotheses, parameters, observations, conclusions, and free-response explanation.
-- [Module 1 verification](docs/module1_verification.md) — environment, fresh-build commands, CTest results, simulation outputs, and observed limitations.
+## Current scope and limitations
 
-## Collaboration and next milestone
+The Windows C++ application has been reported working in the local development environment. **That report is not a promise that a fresh machine or all configurations will behave identically.** The humanoid demonstration is local to its computed standing pose and tested disturbances; it is not a walking or autonomous-navigation controller. Accurate shoulder setpoint tracking and strict static-equilibrium verification remain separate engineering goals. The A* pathfinding paper discussed during the project is background for possible future navigation work, **not an implemented feature**.
 
-The team selected the `m1-s` implementation as its **shared Module 1 baseline**, which has now been merged into `main`. Future development should branch from the agreed `main` commit rather than from the previous alternative Module 1 implementation.
-
-The next milestone is **Module 2: feedback control and discrete PID**. The planned sequence is to learn and unit-test P/PD/PID control using a small numerical example, then add a hinge actuator to the existing MuJoCo pendulum and evaluate setpoint tracking, torque limits, overshoot, and settling behavior. These capabilities are **not implemented yet**.
-
-The shared learning workflow is: brief concept and independent example → developer-written implementation → code review/debugging → automated test and recorded evidence. Additional architectural complexity should be agreed upon before being introduced.
-
-## Limitations
-
-- Only a single passive hinge pendulum is currently modeled; there is no multi-joint robot, autonomous navigation, or PID control yet.
-- MuJoCo is a local external dependency, and the current build is validated primarily on the team's CachyOS setup; no cross-platform CI result is claimed.
-- Model paths in the current executables are relative to the working directory; run them from the repository root.
-- The recorded six-test result verifies a defined set of Module 1 behaviors, not every possible physical or runtime failure.
-- The project is an educational simulation framework, not a real-time or safety-certified robotics system.
+**Next steps:** confirm results on a clean checkout, record native C++ performance metrics, improve shoulder tracking and disturbance robustness, and explore locomotion or navigation in later modules.
