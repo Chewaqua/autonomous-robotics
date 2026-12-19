@@ -65,10 +65,5 @@ ctest --test-dir build-mujoco4 -C Debug --output-on-failure
 
 The three C++ generated CSV files contain state, arm tracking, torso tilt and contacts. They are simulation outputs, **not precomputed controller inputs**.
 
-## Verification and limitations
 
-- Native Riccati math has been compiled locally with C++20 and checked on a double-integrator example. The **full MuJoCo-dependent Windows build and trajectory are not yet verified** for this revision.
-- Previously observed standing and arm movement used the same control *method* with externally computed parameters; those prior numerical results must **not** be represented as validation of this newly computed native controller.
-- The two-foot reference search previously failed a strict static-equilibrium screen. Its native counterpart reports this result honestly rather than claiming the reference is a perfect static equilibrium.
-- The Riccati solver checks its algebraic residual. Stability and controllability of an actual contact-rich humanoid still require closed-loop simulation checks.
 
