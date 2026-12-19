@@ -72,12 +72,3 @@ The three C++ generated CSV files contain state, arm tracking, torso tilt and co
 - The two-foot reference search previously failed a strict static-equilibrium screen. Its native counterpart reports this result honestly rather than claiming the reference is a perfect static equilibrium.
 - The Riccati solver checks its algebraic residual. Stability and controllability of an actual contact-rich humanoid still require closed-loop simulation checks.
 
-## Interview notes
-
-- **Why LQR?** It combines many coupled joint and root states into control corrections while penalizing command effort.
-- **Why compute a reference first?** The local linear model and feedback gains depend on the operating pose and feedforward forces.
-- **Why does `nq` differ from `nv`?** The free root stores an orientation quaternion; state error must use the 27-dimensional tangent representation.
-- **Why use `mjd_transitionFD`?** To build local discrete-time dynamics directly from MuJoCo's nonlinear simulation around the reference state.
-- **Why Eigen?** It supplies robust dense QR, LDLT and matrix operations without writing fragile low-level linear algebra.
-- **What does the Riccati residual check establish?** That the computed solution approximately satisfies the discrete optimal-control equation; it does not by itself prove the robot will remain balanced.
-- **What is generated versus loaded?** The XML model and source code are loaded; the stance, control reference, Jacobians, LQR gains and simulation telemetry are generated at runtime in C++.
