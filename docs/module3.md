@@ -63,7 +63,6 @@ ctest --test-dir build-mujoco4 -C Debug --output-on-failure
 .\build-mujoco4\Debug\humanoid_lqr_cpp.exe .\models\humanoid.xml --live
 ```
 
-The three C++ generated CSV files contain state, arm tracking, torso tilt and contacts. They are simulation outputs, **not precomputed controller inputs**.
 
 
 
